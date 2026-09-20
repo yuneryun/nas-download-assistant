@@ -36,7 +36,10 @@
   - `add --ep 1-12`：磁力包等元数据就绪后按集 select-file，只下要的集
   - `verify`：逐集四道校验 + 本季时长离群检测；归档 `剧名 S01/剧名 S01E01.mkv`（Emby/Jellyfin/Plex 通吃）
   - `scan --expect 12`：缺集盘点　`follow <发布页URL> --auto`：新集自动发现入队
-- 🎵 **音乐**（musicdl 四源）：无损优先（FLAC>320k>192k>任意可听，保证能下到）、翻唱过滤、「下A得B」元数据必防、断点续跑
+- 🎵 **音乐**（musicdl 四源，`music_batch_dl.py`）：无损优先（FLAC>320k>192k>任意可听，保证能下到）、翻唱过滤、「下A得B」元数据必防、断点续跑 + manifest
+  - 🔍 **补漏**（`bili_gapfill.py`）：流媒体全源 MISS 的中文歌（版权敏感艺人 / Live / Demo）走 **B站音频提取** 补进库 —— 实测 23/23 补齐，含搜索别名、繁简归一、候选黑名单、坏文件隔离
+  - 🩺 **长任务体检**（`check_dl_health.py`）：进程 + 日志新鲜度 + **CPU 增量** 三步判活 → `DONE/DEAD/HUNG/RUNNING`。往 SMB 写文件时共享失联会让进程**静默卡死**（实测躺了 3.5 小时），只查进程在不在会把卡死误判成在跑
+  - 📋 歌单来源：洛雪(LX Music) SQLite 收藏提取、抖音盘点视频 ASR 转歌单（见 `references/`）
 - 🐕 **看门狗**（`watchdog.py`，crontab 周期跑）：
   1. aria2 RPC 掉线自愈（执行 `watchdog.restart_cmd`）
   2. 0 速卡死救援（补 tracker → 重连一次 → 才告警，不反复横跳）
@@ -85,6 +88,18 @@ python3 scripts/tv_pipeline.py follow 曼达洛人 "<发布页URL>" --auto
 
 经验：BT 速度呈马太效应，评估 ETA 要留余量；REMUX 无封装中文字幕（原盘特性），需外挂 SRT。
 
+### 案例：洛雪歌单第二批 摇滚民谣 898 首 — 2026-09-20
+
+| 项 | 数值 |
+|---|---|
+| 流媒体覆盖 | 875 / 898（97.4%），其中无损 FLAC 为主 |
+| 剩余 23 首 | B站补漏全中 → **100%**（m4a 有损 ~130-320kbps，版权敏感艺人全网无免费无损） |
+| 交付 | NAS `音乐/曲库` 1251 文件（1191 flac / 25 m4a / 29 mp3 / 6 ogg） |
+| 中途事故 | 13:38 进程 **静默卡死 3.5 小时**（SMB 写阻塞）→ 判活三步发现 → 断点续跑恢复 |
+| 质检拦截 | 1 首下成 22 分钟合辑、2 首下成整轨专辑、1 首下成贝斯谱视频 → 全部换版，旧文件移入 `_待处理`（**全程未删任何文件**） |
+
+经验沉淀：① 批量任务必须有**CPU 增量判活**，否则卡死无人知 ② 监控 cron 用满 repeat 会静默失效，每次重启要补新监控 ③ B站 是中文独立音乐补漏的最优路径（knaben 对中文歌 0 命中）。
+
 ### 网盘通道 API 实测 — 2026-09-16
 
 - PanSou 聚合（s.panhunt.com，免鉴权）：「沙丘2」命中 47 条（quark 22/magnet 7/115 6/ali 4/…），解析键是 `data.merged_by_type.<disk>[]`（**无 `data.results`**，老 README 会误导）
@@ -108,12 +123,19 @@ scripts/movie_pipeline.py     # 电影: search/pick/download/status/verify
 scripts/pan_pipeline.py       # 网盘通道: search/check/save/fetch/status
 scripts/tv_pipeline.py        # 电视剧: pick/add/progress/verify/scan/follow
 scripts/watchdog.py           # 看门狗: run(crontab)/status/install/test-notify
+scripts/music_batch_dl.py     # 音乐: 歌单批量下载全管线(断点续跑+manifest)
+scripts/bili_gapfill.py       # 音乐补漏: 流媒体找不到的歌从B站提取音频
+scripts/check_dl_health.py    # 长任务体检: 进度/日志新鲜度/CPU增量 -> DONE|DEAD|HUNG|RUNNING
 scripts/verify_media.py       # 音乐五道校验器
 scripts/library_refresh.py    # Emby/Jellyfin/Plex 增量刷新钩子
 scripts/selftest.py           # 部署自检
 scripts/config.json           # 配置模板
 scripts/nas-media-download.md # NAS(飞牛OS)部署实录+tracker池+搜索代理方案
-references/musicdl-core.md    # 音乐下载坑库
+references/musicdl-core.md    # 音乐核心工作流(安装/API/校验/音质保底)
+references/musicdl-quirks.md  # musicdl 12条实测坑库
+references/music-batch-ops.md # 批量运维: 断点续跑/卡死判活三步/洛雪歌单提取
+references/music-gapfill.md   # 全源找不到时的B站补漏路线
+references/douyin-video-songlist.md # 抖音盘点视频转歌单
 references/music-optimization.md
 references/optimization-playbook.md  # 找不到资源/下载慢进阶手册
 references/pan-quark-channel.md      # 网盘通道实测记录: 各家可接管性/API字段/OpenList部署/非会员限制

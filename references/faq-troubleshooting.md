@@ -108,7 +108,38 @@ pip install mutagen musicdl   # 音乐管线需要
 ### 4.5 通知不响
 `notify_cmd` 默认空。接 QQ/Telegram/webhook 需自己写一行推送命令填进 config，格式 `{msg}` 占位。
 
-## 五、安全提醒（务必看）
+## 五、远程执行（SSH / paramiko / 跨机交接）
+
+### 5.1 SSH 公钥认证为什么一直失败
+- 固件用户的**家目录可能根本不存在**（passwd 里指向 `/home/<user>` 但目录没建，用户也无权在 `/home` 下创建）→ sshd 因 StrictModes/目录检查**拒绝公钥**，报 `Permission denied (publickey,password)`。
+- 排查顺序：`ssh -v` 看 `Offering public key` 之后服务端是否 accept → 远端 `getent passwd <user>` 看声明的家目录 → `ls -ld <home>` 看是否存在与权限。
+- 往 `/vol1/xxxx/.ssh/authorized_keys` 写公钥**没用** —— sshd 只认 passwd 里声明的那个家目录。
+- **能用的替代**：paramiko **密码登录**完全可用，别死磕公钥。
+
+```python
+import paramiko
+c = paramiko.SSHClient(); c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+c.connect('192.168.1.3', port=22, username='Hermes', password='***', timeout=10)
+i, o, e = c.exec_command(cmd, timeout=120)
+print(o.read().decode().strip() or e.read().decode().strip())
+sftp = c.open_sftp(); sftp.put(local_path, remote_path)
+c.close()
+```
+长任务：`setsid cmd > log 2>&1 < /dev/null &` 一次 exec_command 发出即返回（`nohup` 经 SSH exec 通道会随通道一起死）。
+
+### 5.2 NAS 拉 GitHub 通不过时
+NAS 直连 github.com 时通时断（国内常态），老 git/curl 还会 SSL 报错。
+→ 可靠路径：电脑侧 clone 后 `git archive --format=tar.gz -o pkg.tar.gz main` → paramiko `sftp.put` 上 NAS → 远端 `tar xzf`。别在 NAS 上死磕 git。
+
+### 5.3 跨 agent / 跨机交接
+- 要在别的机器（或别人的 agent）上跑，**别隔着 SSH 逐条命令遥控** —— 直接交付一个**自包含单文件脚本**：只依赖 pip 包、断点续跑、输出目录固定、结尾打印汇总。用户自己转发即可。
+- 交接给别的 agent 时，把脚本 + 用法 + **验收标准**（例：目录出现「歌手 - 歌名.flac」才算成功）一起给。
+
+### 5.4 下载进程"活着但不动"
+往 SMB 共享写文件时共享短暂失联 → 阻塞式写无限等待，进程不报错、CPU 归零、日志定格。
+判活三步（进程 / 日志新鲜度 / **CPU 增量**）与救援动作见 `music-batch-ops.md` 第二节。
+
+## 六、安全提醒（务必看）
 
 1. **aria2 RPC secret 不要用默认值**，且**不要把 16800 端口映射到公网**（裸 RPC = 任何人可往你 NAS 下载任意文件）
 2. 需要外网访问下载进度 → 走 VPN/Tailscale 回家，或 nginx 加 Basic Auth 反代

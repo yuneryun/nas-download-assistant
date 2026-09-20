@@ -1,7 +1,7 @@
 ---
 name: media-downloader
 description: "Use when downloading movies/TV series (4K REMUX/BluRay via magnet on NAS, or 夸克/网盘 share links for no-VIP users) or music (lossless-first). Search→version selection→download→verify→notify + tv follow-up + watchdog, portable to any machine."
-version: 1.2.2
+version: 1.3.0
 author: Hermes Agent + yuneryun
 license: MIT
 tags: [download, movie, tv-series, music, nas, aria2, bt, quark, netdisk, media, watchdog]
@@ -167,13 +167,29 @@ crontab 周期拉起的一轮巡检，六项职责（`python watchdog.py install
 
 ## 音乐流程
 
-沿用 musicdl（Python 包，Windows `.venv`/Linux pip 均可），完整坑与校验逻辑见 `references/musicdl-core.md`（从原 musicdl-music-download skill 迁移）。要点：
+沿用 musicdl（Python 包，Windows `.venv`/Linux pip 均可）。**音乐部分的唯一真相源**是这 5 份配套文档（已合并原 `music-dl-lossless` / `musicdl-music-download` / `music-download` / `music-downloading` 四个 skill，内容不再分散）：
+
+| 文档 | 管什么 |
+|---|---|
+| `references/musicdl-core.md` | 安装/API/候选挑选与校验/音质保底/交付校验/用户硬偏好 |
+| `references/musicdl-quirks.md` | 12 条实测坑（「下A得B」、`.flac` vs `flac`、pkl 垃圾…） |
+| `references/music-batch-ops.md` | 批量运维：断点续跑、manifest、**卡死判活三步**、洛雪歌单提取、跨机交接 |
+| `references/music-gapfill.md` | 流媒体全源找不到时的 **B站补漏**路线（实测 23/23） |
+| `references/douyin-video-songlist.md` | 抖音盘点视频 → 歌单 → 批量下载 |
+
+要点（细则见上表）：
 - **无损优先**：FLAC/WAV/APE > 320k MP3
 - **「下A得B」必防**：搜索结果歌名不可信，下载后必须 mutagen 读元数据核对歌名+歌手
-- **翻唱过滤**：按 singers 字段过滤 + 坏词黑名单（Remix/Cover/Live/伴奏…）
-- **断点续跑**：目标文件已存在则 SKIP，manifest 记录进度
-- **音质保底规则（用户定死）：保证能下到**。无损没有就逐级降：FLAC > 320k MP3 > 192k > 任意可听版本；绝不因无无损而放弃，降级后在交付清单里标注实际音质
+- **翻唱过滤**：按 singers 字段过滤 + 坏词黑名单（Remix/Cover/伴奏…；`Live/现场` 按任务性质区别对待）
+- **断点续跑**：目标文件已存在则 SKIP，manifest 记录进度；**长任务必须能中断重跑**
+- **音质保底规则（用户定死）：保证能下到**。无损没有就逐级降：FLAC > 320k MP3 > 192k > 任意可听版本；绝不因无无损而放弃，降级后在交付清单里标注实际音质。边界：**音质可降、内容不妥协**（翻唱/串烧仍拒收）
 - 下载后用 mutagen 确认真无损（16bit/44.1kHz 以上）
+- **没人看管的批量任务会静默卡死**：判活必须查 CPU 增量，不是查进程在不在 → `music-batch-ops.md`
+
+现成脚本：
+- `scripts/music_batch_dl.py` — 歌单批量下载全管线（多源搜索/无损优先/元数据校验/断点续跑/manifest）
+- `scripts/check_dl_health.py` — 长任务体检（进度 + 日志新鲜度 + CPU 增量 → `DONE/DEAD/HUNG/RUNNING`）
+- `scripts/bili_gapfill.py` — 补漏：从 B站 提取音频补进库（含搜索别名、繁简归一、候选过滤、坏文件隔离）
 
 ## 部署边界（设计原则：核心层 vs 环境层）
 
@@ -195,6 +211,19 @@ Hermes 账户家目录 `/home/Hermes` 不存在 → 一切写 HOME 的工具（r
 - SSH 公钥认证失败（sshd StrictModes）→ paramiko 密码登录
 
 ## 参考文件
+
+**音乐（合并自原 4 个音乐 skill，唯一真相源）**
+- `references/musicdl-core.md` — musicdl 核心工作流（安装/API/候选挑选与校验/音质保底/用户硬偏好）
+- `references/musicdl-quirks.md` — musicdl 12 条实测坑库
+- `references/music-batch-ops.md` — 批量运维：断点续跑、卡死判活三步、洛雪歌单提取、覆盖率核算
+- `references/music-gapfill.md` — 全源找不到时的 B站补漏路线（实测 23/23）
+- `references/douyin-video-songlist.md` — 抖音盘点视频 → 歌单 → 批量下载
+- `references/music-optimization.md` — 进阶优化（音质升级/速度/命中率/元数据）
+- `scripts/music_batch_dl.py` — 歌单批量下载全管线（含断点续跑 + manifest）
+- `scripts/check_dl_health.py` — 长任务体检（DONE/DEAD/HUNG/RUNNING）
+- `scripts/bili_gapfill.py` — B站补漏下载（搜索别名 / 繁简归一 / 坏文件隔离）
+
+**影视与部署**
 - `scripts/nas-media-download.md` — NAS 下载栈完整部署记录（tracker 池、RPC 用法、飞牛坑）
 - `scripts/movie_pipeline.py` — 搜索→选版→下载→校验→归档 一体化脚本
 - `scripts/pan_pipeline.py` — 网盘通道：search(PanSou)/check(夸克验链)/save(转存)/fetch(OpenList直链→aria2)/status
