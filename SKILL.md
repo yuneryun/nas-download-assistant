@@ -1,6 +1,6 @@
 ---
 name: media-downloader
-description: "Use when downloading movies/TV series (4K REMUX/BluRay via magnet on NAS, or 夸克/网盘 share links for no-VIP users) or music (lossless-first). Search→version selection→download→verify→notify + tv follow-up + watchdog, portable to any machine."
+description: "Use when downloading movies/TV series (4K REMUX/BluRay via magnet on NAS, or 夸克/网盘 share links for no-VIP users) or music (lossless-first, batch playlists, gap-fill via Bilibili). Search→version selection→download→verify→notify + batch ops/health check + tv follow-up + watchdog, portable to any machine."
 version: 1.3.0
 author: Hermes Agent + yuneryun
 license: MIT
