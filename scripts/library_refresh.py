@@ -2,9 +2,9 @@
 """library_refresh.py — 校验归档成功后通知媒体库服务器增量刷新 (Emby/Jellyfin/Plex)
 零依赖(标准库 urllib)。在 config.json 配:
   "media_server": {
-    "emby":     {"url": "http://192.168.1.3:8096", "key": "<Api-Master-Token>"},
-    "jellyfin": {"url": "http://192.168.1.3:8096", "key": "<Api-Master-Token>"},
-    "plex":     {"url": "http://192.168.1.3:32400", "token": "<X-Plex-Token>",
+    "emby":     {"url": "http://<NAS_IP>:8096", "key": "<Api-Master-Token>"},
+    "jellyfin": {"url": "http://<NAS_IP>:8096", "key": "<Api-Master-Token>"},
+    "plex":     {"url": "http://<NAS_IP>:32400", "token": "<X-Plex-Token>",
                  "sections": ["22"]}
   }
 只填你实际部署的那一项; 全空=静默跳过(不报错)。
