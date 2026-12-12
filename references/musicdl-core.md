@@ -11,7 +11,7 @@
 
 ```bash
 # Windows（用户本机现成环境）
-C:\Users\35342\Desktop\musicdl-master\.venv\Scripts\musicdl.exe   # 2.13.6
+C:\Users\<you>\Desktop\musicdl-master\.venv\Scripts\musicdl.exe   # 2.13.6
 # Linux/NAS
 pip install musicdl mutagen                                        # 2.13.8, API 相同
 
@@ -92,8 +92,8 @@ FLAC/WAV/APE → 320k MP3 → 192k → 任意可听版本
 
 ## 6. 用户硬偏好（每次执行默认遵守）
 
-- **交付落点**：NAS `\\192.168.1.3\音乐\曲库`（扁平 `歌手 - 歌名.ext`）。用户说"下载到 NAS"即指这里。
-- **开工先去重**，比对三处：NAS 曲库 + `\\192.168.1.3\文件\音乐` + 本地 `Music\musicdl_downloads`；已存在 SKIP，本地已下过的直接拷过去，只下真正差额。
+- **交付落点**：NAS `\\<NAS_IP>\音乐\曲库`（扁平 `歌手 - 歌名.ext`）。用户说"下载到 NAS"即指这里。
+- **开工先去重**，比对三处：NAS 曲库 + `\\<NAS_IP>\文件\音乐` + 本地 `Music\musicdl_downloads`；已存在 SKIP，本地已下过的直接拷过去，只下真正差额。
 - **批量按歌手时每人 2-4 首主流代表作**，不要每人只下 1 首（2026-09 华语摇滚 50 人任务用户明确纠正）。
 - 音乐类型：流行/摇滚/民谣经典代表作（周杰伦、孙燕姿、陈奕迅、王菲、许巍、Beyond、赵雷、朴树、李健、痛仰、万青、草东等）。
 - 行动导向：直接批量执行不反复确认；交付时给歌单表 + 逐首结果（歌名/格式/来源/是否无损）+ 总大小。
