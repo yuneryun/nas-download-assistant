@@ -5,7 +5,7 @@
 用法:
     python check_dl_health.py <日志文件> [脚本名关键字] [目标库目录]
 例:
-    python check_dl_health.py "%TEMP%/music_dl_b2.log" music_batch_dl "//192.168.1.3/音乐/曲库"
+    python check_dl_health.py "%TEMP%/music_dl_b2.log" music_batch_dl "//<NAS_IP>/音乐/曲库"
     python check_dl_health.py /tmp/music_dl_b2.log music_batch_dl /vol2/1000/音乐/曲库
 
 判定:
