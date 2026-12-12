@@ -119,7 +119,7 @@ pip install mutagen musicdl   # 音乐管线需要
 ```python
 import paramiko
 c = paramiko.SSHClient(); c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-c.connect('192.168.1.3', port=22, username='Hermes', password='***', timeout=10)
+c.connect('<NAS_IP>', port=22, username='Hermes', password='***', timeout=10)
 i, o, e = c.exec_command(cmd, timeout=120)
 print(o.read().decode().strip() or e.read().decode().strip())
 sftp = c.open_sftp(); sftp.put(local_path, remote_path)
