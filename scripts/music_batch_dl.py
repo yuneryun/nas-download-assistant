@@ -7,7 +7,7 @@
 用法:
   # 计划文件 JSON: {"todo": [{"singer": "万能青年旅店", "name": "山雀"}, ...]}
   python music_batch_dl.py --plan plan.json --nas "/vol2/1000/音乐/曲库"
-  python music_batch_dl.py --plan plan.json --nas "\\\\192.168.1.3\\音乐\\曲库" --workers 6 --batch 2
+  python music_batch_dl.py --plan plan.json --nas "\\\\<NAS_IP>\\音乐\\曲库" --workers 6 --batch 2
 
 环境变量（等价于参数，便于 crontab/NAS 上跑）:
   MDL_PLAN / MDL_NAS / MDL_STAGE / MDL_BATCH / MDL_WORKERS / MDL_LOG_DIR
@@ -35,7 +35,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 # ---------------- 配置 ----------------
 TMP = tempfile.gettempdir()
-NAS = os.environ.get('MDL_NAS', r'\\192.168.1.3\音乐\曲库')
+NAS = os.environ.get('MDL_NAS', r'\\<NAS_IP>\音乐\曲库')
 STAGE = os.environ.get('MDL_STAGE', os.path.join(TMP, 'music_stage'))
 BATCH = os.environ.get('MDL_BATCH', '1')
 WORKERS = int(os.environ.get('MDL_WORKERS', '5'))
