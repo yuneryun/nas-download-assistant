@@ -75,7 +75,7 @@ GET  https://drive.quark.cn/1/clouddrive/share/sharepage/detail?pr=ucpro&fr=pc
 
 `scripts/pan_pipeline.py`：`search / check / save / fetch / status` 五个子命令，与 movie/tv pipeline 共用 config.json。新增配置键：`pan_pansou_api`、`pan_quark_cookie`（仅 save 需要）、`pan_save_root`、`pan_openlist_url`、`pan_openlist_token`（仅 fetch 需要）。
 
-## 本环境（飞牛OS 192.168.1.3）实机部署记录 — 2026-09-17
+## 本环境（飞牛OS <NAS_IP>）实机部署记录 — 2026-09-17
 
 - 位置：`/vol1/1000/openlist/`（openlist v4.2.6 单二进制+sqlite），**HOME 必须 export 为该目录**（飞牛家目录坑）
 - 自启：`/vol1/1000/openlist/start-stack.sh`（crontab @reboot）= openlist(:5244) + **自建 aria2 RPC(:16801, --rpc-listen-all, dir=影视/下载暂存)**
